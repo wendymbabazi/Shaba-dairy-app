@@ -1,6 +1,9 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, json
+"""Shaba Milk Bar - Main Flask application for dairy management."""
+
+from datetime import datetime, timedelta
+import json
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 import database
-from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = 'shaba-secret-key'  # Needed for flash messages
@@ -13,86 +16,89 @@ def index():
     today = datetime.now().strftime('%Y-%m-%d')
 
     # Get today's milk record
-    today_milk = conn.execute('SELECT * FROM daily_milk WHERE date = ?', (today,)).fetchone()
+    today_milk = conn.execute(
+        "SELECT * FROM daily_milk WHERE date = ?",
+        (today,)
+    ).fetchone()
+
+    # If no record for today, create default values
     if not today_milk:
-        today_milk = {'opening_stock': 0, 'closing_stock': 0}
+        today_milk = {
+            'closing_stock': 0,
+            'opening_stock': 0
+        }
 
     # Get today's cash record
-    today_cash = conn.execute('SELECT * FROM daily_cash WHERE date = ?', (today,)).fetchone()
+    today_cash = conn.execute(
+        "SELECT * FROM daily_cash WHERE date = ?",
+        (today,)
+    ).fetchone()
+
     if not today_cash:
-        today_cash = {'opening_cash': 0, 'closing_cash': 0}
+        today_cash = {
+            'closing_cash': 0,
+            'opening_cash': 0
+        }
 
-    # Get today's sales
-    today_sales_row = conn.execute('SELECT SUM(total) as total, COUNT(*) as count FROM sales WHERE date = ?',
-                                   (today,)).fetchone()
-    today_sales = today_sales_row['total'] if today_sales_row and today_sales_row['total'] else 0
-    sales_count = today_sales_row['count'] if today_sales_row and today_sales_row['count'] else 0
-
-    # Get recent sales
+    # Get recent sales for today
     recent_sales = conn.execute('''
-                                SELECT s.*, p.name as product_name
-                                FROM sales s
-                                         JOIN products p ON s.product_id = p.id
-                                WHERE s.date = ?
-                                ORDER BY s.id DESC LIMIT 5
-                                ''', (today,)).fetchall()
+        SELECT s.*, p.name as product_name
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE s.date = ?
+        ORDER BY s.id DESC LIMIT 10
+    ''', (today,)).fetchall()
 
-    # SAFELY get credit totals - with error handling
-    try:
-        credit_total = conn.execute('SELECT SUM(balance) as total FROM customer_credit').fetchone()
-        total_credit = credit_total['total'] if credit_total and credit_total['total'] else 0
+    # Calculate today's total sales
+    today_sales = sum([sale['total'] for sale in recent_sales]) if recent_sales else 0
 
-        credit_count_row = conn.execute(
-            'SELECT COUNT(DISTINCT customer_name) as count FROM customer_credit WHERE balance > 0').fetchone()
-        credit_count = credit_count_row['count'] if credit_count_row and credit_count_row['count'] else 0
+    # Get credit customers with balances
+    credit_data = conn.execute('''
+        SELECT c.name,
+               COALESCE(SUM(ct.debit) - SUM(ct.credit), 0) as balance
+        FROM customers c
+        LEFT JOIN customer_transactions ct ON c.id = ct.customer_id
+        GROUP BY c.id
+        HAVING balance > 0
+    ''').fetchall()
 
-        credit_alerts = conn.execute('''
-                                     SELECT customer_name as name, SUM(balance) as balance
-                                     FROM customer_credit
-                                     GROUP BY customer_name
-                                     HAVING balance > 0
-                                     ORDER BY balance DESC LIMIT 3
-                                     ''').fetchall()
-    except:
-        # If customer_credit table doesn't exist, set default values
-        total_credit = 0
-        credit_count = 0
-        credit_alerts = []
+    total_credit = sum([c['balance'] for c in credit_data]) if credit_data else 0
 
-    # Cash flow data for last 7 days
-    cash_flow = conn.execute('''
-                             SELECT date, closing_cash
-                             FROM daily_cash
-                             WHERE date >= date ('now', '-7 days')
-                             ORDER BY date
-                             ''').fetchall()
+    # Get last 7 days cash data for chart
+    seven_days_ago = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
+    cash_history = conn.execute('''
+        SELECT date, closing_cash
+        FROM daily_cash
+        WHERE date >= ?
+        ORDER BY date
+    ''', (seven_days_ago,)).fetchall()
 
-    cash_dates = [row['date'][5:] for row in cash_flow] if cash_flow else []  # Show MM-DD
-    cash_balances = [row['closing_cash'] for row in cash_flow] if cash_flow else []
+    cash_dates = [row['date'][-5:] for row in cash_history]  # Show only MM-DD
+    cash_balances = [row['closing_cash'] for row in cash_history]
 
-    # Milk usage stats for current month
-    current_month = today[:7] + '%'  # YYYY-MM%
+    # Get milk usage for current month
+    month_start = datetime.now().strftime('%Y-%m-01')
     milk_stats = conn.execute('''
-                              SELECT COALESCE(SUM(sales_added), 0)                as sales,
-                                     COALESCE(SUM(school), 0)                     as school,
-                                     COALESCE(SUM(yoghurt_input), 0)              as yoghurt,
-                                     COALESCE(SUM(home_use), 0)                   as home,
-                                     COALESCE(SUM(bonus + sour + poured_loss), 0) as loss
-                              FROM daily_milk
-                              WHERE date LIKE ?
-                              ''', (current_month,)).fetchone()
+        SELECT COALESCE(SUM(sales_added), 0) as total_sales,
+               COALESCE(SUM(school), 0) as total_school,
+               COALESCE(SUM(yoghurt_input), 0) as total_yoghurt,
+               COALESCE(SUM(home_use), 0) as total_home,
+               COALESCE(SUM(sour + poured_loss), 0) as total_loss
+        FROM daily_milk
+        WHERE date >= ?
+    ''', (month_start,)).fetchone()
 
     conn.close()
 
     return render_template('dashboard.html',
                            today_milk=today_milk,
                            today_cash=today_cash,
-                           today_sales=today_sales,
-                           sales_count=sales_count,
                            recent_sales=recent_sales,
+                           sales_count=len(recent_sales) if recent_sales else 0,
+                           today_sales=today_sales,
+                           credit_alerts=credit_data[:5],  # Top 5
                            total_credit=total_credit,
-                           credit_count=credit_count,
-                           credit_alerts=credit_alerts,
+                           credit_count=len(credit_data),
                            cash_dates=cash_dates,
                            cash_balances=cash_balances,
                            milk_stats=milk_stats)
@@ -173,12 +179,12 @@ def pos():
     conn = database.get_db_connection()
 
     # Get all active products grouped by category
+    # Note: Add 'active' column to products table if not exists
     products = conn.execute('''
-                            SELECT *
-                            FROM products
-                            WHERE active = 1
-                            ORDER BY category, name
-                            ''').fetchall()
+        SELECT *
+        FROM products
+        ORDER BY category, name
+    ''').fetchall()
 
     # Group products by category
     products_by_category = {}
@@ -216,10 +222,10 @@ def process_sale():
         # Insert each sale item
         for item in items:
             conn.execute('''
-                         INSERT INTO sales (date, product_id, quantity, unit_price, total, payment_method, client_name)
-                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                         ''', (today, item['id'], item['quantity'], item['price'],
-                               item['quantity'] * item['price'], payment_method, client_name))
+                INSERT INTO sales (date, product_id, quantity, unit_price, total, payment_method, client_name)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (today, item['id'], item['quantity'], item['price'],
+                  item['quantity'] * item['price'], payment_method, client_name))
 
         # Update daily_cash
         # First, check if we have a cash record for today
@@ -248,31 +254,31 @@ def process_sale():
         if cash_record:
             # Update existing cash record
             conn.execute('''
-                         UPDATE daily_cash
-                         SET yoghurt_sales = yoghurt_sales + ?,
-                             milk_sales    = milk_sales + ?,
-                             bread_sales   = bread_sales + ?,
-                             other_sales   = other_sales + ?
-                         WHERE date = ?
-                         ''', (yoghurt_total, milk_total, bread_total, other_total, today))
+                UPDATE daily_cash
+                SET yoghurt_sales = yoghurt_sales + ?,
+                    milk_sales = milk_sales + ?,
+                    bread_sales = bread_sales + ?,
+                    other_sales = other_sales + ?
+                WHERE date = ?
+            ''', (yoghurt_total, milk_total, bread_total, other_total, today))
         else:
             # Get previous day's closing cash
             prev_day = conn.execute('''
-                                    SELECT closing_cash
-                                    FROM daily_cash
-                                    WHERE date < ?
-                                    ORDER BY date DESC LIMIT 1
-                                    ''', (today,)).fetchone()
+                SELECT closing_cash
+                FROM daily_cash
+                WHERE date < ?
+                ORDER BY date DESC LIMIT 1
+            ''', (today,)).fetchone()
 
             opening_cash = prev_day['closing_cash'] if prev_day else 500000
 
             # Create new cash record
             conn.execute('''
-                         INSERT INTO daily_cash
-                         (date, opening_cash, yoghurt_sales, milk_sales, bread_sales, other_sales, closing_cash)
-                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                         ''', (today, opening_cash, yoghurt_total, milk_total, bread_total, other_total,
-                               opening_cash + yoghurt_total + milk_total + bread_total + other_total))
+                INSERT INTO daily_cash
+                (date, opening_cash, yoghurt_sales, milk_sales, bread_sales, other_sales, closing_cash)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (today, opening_cash, yoghurt_total, milk_total, bread_total, other_total,
+                  opening_cash + yoghurt_total + milk_total + bread_total + other_total))
 
         conn.commit()
         conn.close()
@@ -293,12 +299,12 @@ def pos_today():
 
     # Get today's sales
     sales = conn.execute('''
-                         SELECT s.*, p.name as product_name
-                         FROM sales s
-                                  JOIN products p ON s.product_id = p.id
-                         WHERE s.date = ?
-                         ORDER BY s.id DESC
-                         ''', (today,)).fetchall()
+        SELECT s.*, p.name as product_name
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE s.date = ?
+        ORDER BY s.id DESC
+    ''', (today,)).fetchall()
 
     # Get today's total
     total_row = conn.execute('SELECT SUM(total) as total FROM sales WHERE date = ?', (today,)).fetchone()
@@ -314,5 +320,9 @@ def pos_today():
 if __name__ == '__main__':
     # Initialize database
     database.init_db()
-    database.init_products()
+    try:
+        database.init_products()
+    except AttributeError:
+        # If init_products doesn't exist, call add_sample_products instead
+        database.add_sample_products()
     app.run(debug=True)
