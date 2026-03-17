@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h2>{% if record %}Edit{% else %}New{% endif %} Milk Entry</h2>
+
+    <form method="post">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Date *</label>
+                <input type="date" name="date" value="{{ record.date if record else '' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Opening Stock (L)</label>
+                <input type="number" step="0.1" name="opening_stock" value="{{ record.opening_stock if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Purchased (L)</label>
+                <input type="number" step="0.1" name="purchased" value="{{ record.purchased if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Sales Added (L)</label>
+                <input type="number" step="0.1" name="sales_added" value="{{ record.sales_added if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>School (L)</label>
+                <input type="number" step="0.1" name="school" value="{{ record.school if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Yoghurt Input (L)</label>
+                <input type="number" step="0.1" name="yoghurt_input" value="{{ record.yoghurt_input if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Home Use (L)</label>
+                <input type="number" step="0.1" name="home_use" value="{{ record.home_use if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Milk Tea (L)</label>
+                <input type="number" step="0.1" name="milk_tea" value="{{ record.milk_tea if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Bonus (L)</label>
+                <input type="number" step="0.1" name="bonus" value="{{ record.bonus if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Sour (L)</label>
+                <input type="number" step="0.1" name="sour" value="{{ record.sour if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Poured/Loss (L)</label>
+                <input type="number" step="0.1" name="poured_loss" value="{{ record.poured_loss if record else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Actual Count (L)</label>
+                <input type="number" step="0.1" name="actual_count" value="{{ record.actual_count if record else '' }}">
+            </div>
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+            <button type="submit" class="btn">Save Record</button>
+            <a href="/milk" style="color: #6b7280; text-decoration: none; padding: 0.6rem;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

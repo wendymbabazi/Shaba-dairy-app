@@ -1,0 +1,28 @@
+date,customer_name,description,debit,credit,balance
+2025-06-01,Kabale High School,"Milk delivery 30L @1400",42000.0,0.0,42000.0
+2025-06-02,Kabale High School,"Milk delivery 35L",49000.0,0.0,91000.0
+2025-06-03,St. Mary's Primary,"Milk delivery 28L",39200.0,0.0,39200.0
+2025-06-04,St. Mary's Primary,"Milk delivery 32L",44800.0,0.0,84000.0
+2025-06-05,Kabale High School,"Milk delivery 30L",42000.0,0.0,133000.0
+2025-06-06,Kabale High School,"Payment received",0.0,100000.0,33000.0
+2025-06-09,Kabale High School,"Milk delivery 42L",58800.0,0.0,91800.0
+2025-06-10,Kabale High School,"Milk delivery 36L",50400.0,0.0,142200.0
+2025-06-11,St. Mary's Primary,"Milk delivery 40L",56000.0,0.0,140000.0
+2025-06-12,St. Mary's Primary,"Milk delivery 34L",47600.0,0.0,187600.0
+2025-06-13,Kabale High School,"Milk delivery 38L",53200.0,0.0,195400.0
+2025-06-13,Susana,"Prepayment for milk",0.0,50000.0,-50000.0
+2025-06-16,Kabale High School,"Milk delivery 39L",54600.0,0.0,250000.0
+2025-06-16,St. Mary's Primary,"Payment received",0.0,150000.0,37600.0
+2025-06-17,Kabale High School,"Milk delivery 36L",50400.0,0.0,300400.0
+2025-06-18,Kabale High School,"Milk delivery 37L",51800.0,0.0,352200.0
+2025-06-19,St. Mary's Primary,"Milk delivery 41L",57400.0,0.0,95000.0
+2025-06-20,St. Mary's Primary,"Milk delivery 38L",53200.0,0.0,148200.0
+2025-06-23,Kabale High School,"Milk delivery 44L",61600.0,0.0,413800.0
+2025-06-23,Susana,"Milk taken (prepaid)",30000.0,0.0,-20000.0
+2025-06-24,Kabale High School,"Milk delivery 40L",56000.0,0.0,469800.0
+2025-06-25,Kabale High School,"Milk delivery 42L",58800.0,0.0,528600.0
+2025-06-26,St. Mary's Primary,"Milk delivery 39L",54600.0,0.0,202800.0
+2025-06-27,Kabale High School,"Milk delivery 43L",60200.0,0.0,588800.0
+2025-06-27,St. Mary's Primary,"Payment received",0.0,150000.0,52800.0
+2025-06-30,Kabale High School,"Milk delivery 45L",63000.0,0.0,651800.0
+2025-06-30,Susana,"Additional prepayment",0.0,30000.0,-50000.0
